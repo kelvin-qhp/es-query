@@ -2,18 +2,17 @@ package com.example.es.impl;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
-import co.elastic.clients.elasticsearch.core.SearchResponse;
-import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import com.example.es.config.EsClientFactory;
 import com.example.es.config.EsProperties;
+import com.example.es.core.Agg;
 import com.example.es.dto.Collapse;
 import com.example.es.dto.Condition;
 import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
 import com.example.es.util.JsonUtils;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.Test;
@@ -24,7 +23,7 @@ import java.io.OutputStream;
 import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -121,13 +120,65 @@ class SearchServiceImplTest {
             SearchServiceImpl service = new SearchServiceImpl();
             ReflectionTestUtils.setField(service, "client", client);
 
-            SearchResponse<ObjectNode> response = service.search(new SearchRequestDto("orders"));
+            SearchResponseDto response = service.search(new SearchRequestDto("orders"));
 
-            assertEquals(2, response.hits().total().value());
-            List<Hit<ObjectNode>> hits = response.hits().hits();
-            assertEquals("A1", hits.get(0).source().get("order_no").asText());
-            assertEquals(10, hits.get(0).source().get("amount").asInt());
-            assertTrue(hits.get(1).source().get("vip").asBoolean());
+            assertEquals(2, response.total);
+            Map<String, Object> first = response.hits.get(0);
+            assertEquals("A1", first.get("order_no"));
+            assertEquals(10, first.get("amount"));
+            assertEquals(true, response.hits.get(1).get("vip"));
+        } finally {
+            client.close();
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void searchWithAggsReturnsAggregationsOnly() throws Exception {
+        String aggJson = """
+                {
+                  "took": 2,
+                  "timed_out": false,
+                  "_shards": {"total": 1, "successful": 1, "skipped": 0, "failed": 0},
+                  "hits": {
+                    "total": {"value": 5, "relation": "eq"},
+                    "max_score": null,
+                    "hits": []
+                  },
+                  "aggregations": {
+                    "sterms#by_amount": {
+                      "doc_count_error_upper_bound": 0,
+                      "sum_other_doc_count": 0,
+                      "buckets": [{"key": "10", "doc_count": 3}]
+                    }
+                  }
+                }
+                """;
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            byte[] body = aggJson.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.getResponseHeaders().add("X-Elastic-Product", "Elasticsearch");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+
+        ElasticsearchClient client = EsClientFactory.create2(
+                new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
+        try {
+            SearchServiceImpl service = new SearchServiceImpl();
+            ReflectionTestUtils.setField(service, "client", client);
+
+            SearchResponseDto response = service.search(new SearchRequestDto("orders")
+                    .aggs(Agg.terms("by_amount", "amount")));
+
+            assertTrue(response.hasAggregations(), String.valueOf(response));
+            assertTrue(response.aggregations.containsKey("by_amount"), String.valueOf(response));
+            assertEquals(0, response.total);
+            assertTrue(response.hits.isEmpty(), String.valueOf(response));
         } finally {
             client.close();
             server.stop(0);

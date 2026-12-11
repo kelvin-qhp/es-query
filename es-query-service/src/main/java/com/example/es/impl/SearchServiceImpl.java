@@ -4,34 +4,30 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SortOptions;
 import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
+import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.CountRequest;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.HighlightField;
 import co.elastic.clients.elasticsearch.core.search.Hit;
-import co.elastic.clients.json.JsonpMapper;
-import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import co.elastic.clients.util.ObjectBuilder;
 import com.example.es.core.Agg;
 import com.example.es.exception.EsException;
-import com.example.es.util.JsonUtils;
 import com.example.es.util.QueryBuilderUtil;
 import com.example.es.dto.AggResult;
 import com.example.es.dto.Condition;
 import com.example.es.dto.HitWrapper;
 import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchResponseDto;
 import com.example.es.dto.SearchResultDto;
 import com.example.es.service.SearchService;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.json.stream.JsonGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.io.StringWriter;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,7 +43,6 @@ import java.util.function.Function;
 public class SearchServiceImpl implements SearchService {
 
     private static final Logger log = LoggerFactory.getLogger(SearchServiceImpl.class);
-    private static final JsonpMapper DSL_MAPPER = new JacksonJsonpMapper(JsonUtils.mapper());
 
     @Autowired
     private ElasticsearchClient client;
@@ -60,12 +55,32 @@ public class SearchServiceImpl implements SearchService {
     }
 
     @Override
-    public SearchResponse<ObjectNode> search(SearchRequestDto dto) {
+    public SearchResponseDto search(SearchRequestDto dto) {
         try {
-            return client.search(toRequest(dto, null), ObjectNode.class);
+            Map<String, Aggregation> aggs = dto.aggs == null || dto.aggs.isEmpty()
+                    ? null : buildAggMap(dto.aggs);
+            return toResponse(client.search(toRequest(dto, aggs), Map.class));
         } catch (IOException e) {
             throw new EsException("查询失败 index=" + dto.index, e);
         }
+    }
+
+    /** 带聚合时只回聚合；否则回 hits + total */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private SearchResponseDto toResponse(SearchResponse<Map> resp) {
+        SearchResponseDto result = new SearchResponseDto();
+        Map<String, Aggregate> aggregations = resp.aggregations();
+        if (aggregations != null && !aggregations.isEmpty()) {
+            result.aggregations = aggregations;
+            return result;
+        }
+        result.total = resp.hits().total() == null ? 0 : (int) resp.hits().total().value();
+        for (Hit<Map> hit : resp.hits().hits()) {
+            if (hit.source() != null) {
+                result.hits.add((Map<String, Object>) hit.source());
+            }
+        }
+        return result;
     }
 
     @Override
@@ -214,7 +229,7 @@ public class SearchServiceImpl implements SearchService {
 
     SearchRequest toRequest(SearchRequestDto dto, Map<String, Aggregation> aggs) {
         Query query = QueryBuilderUtil.buildDto(dto);
-        SearchRequest request = SearchRequest.of(s -> {
+        return SearchRequest.of(s -> {
             s.index(dto.index);
             s.query(query);
             if (dto.size != null) {
@@ -289,18 +304,6 @@ public class SearchServiceImpl implements SearchService {
             }
             return s;
         });
-        if (log.isDebugEnabled()) {
-            log.debug("ES DSL index={} request={}", dto.index, toJson(request));
-        }
-        return request;
-    }
-
-    private static String toJson(SearchRequest request) {
-        StringWriter writer = new StringWriter();
-        try (JsonGenerator generator = DSL_MAPPER.jsonProvider().createGenerator(writer)) {
-            request.serialize(generator, DSL_MAPPER);
-        }
-        return writer.toString();
     }
 
     private <T> SearchResultDto<T> toResult(SearchResponse<T> resp, SearchRequestDto dto, long took) {

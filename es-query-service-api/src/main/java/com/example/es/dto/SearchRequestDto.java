@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import com.example.es.core.Agg;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -39,6 +41,8 @@ public class SearchRequestDto {
     public FunctionScore functionScore;
     /** collapse 折叠：同一字段值只保留一条命中 */
     public Collapse collapse;
+    /** 聚合：非空时 search() 只返回 aggregations */
+    public List<Agg> aggs;
 
     public Integer from;
     public Integer size;
@@ -127,6 +131,15 @@ public class SearchRequestDto {
     /** collapse 折叠：字段须为 keyword/数值，如 Collapse.on("user_id").innerHits(3) */
     public SearchRequestDto collapse(Collapse collapse) {
         this.collapse = collapse;
+        return this;
+    }
+
+    /** 聚合：非空时 search() 只返回 aggregations */
+    public SearchRequestDto aggs(Agg... aggs) {
+        if (this.aggs == null) {
+            this.aggs = new ArrayList<>();
+        }
+        this.aggs.addAll(Arrays.asList(aggs));
         return this;
     }
 

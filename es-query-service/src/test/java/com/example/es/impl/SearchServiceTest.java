@@ -1,7 +1,8 @@
 package com.example.es.impl;
 
-import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchResultDto;
 import com.example.es.service.SearchService;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Assertions;
@@ -20,10 +21,27 @@ public class SearchServiceTest {
         SearchRequestDto searchRequest = new SearchRequestDto("child_example")
                 .keyword("transfer","title")
                 .size(2);
-        SearchResponse<ObjectNode> searchResp = searchService.search(searchRequest);
+        SearchResponseDto searchResp = searchService.search(searchRequest);
         Assertions.assertNotNull(searchResp);
-        Assertions.assertTrue(searchResp.hits().total().value()>0);
-        System.out.println("search size:"+searchResp.hits().total().value());
+        Assertions.assertTrue(searchResp.total>0);
+        System.out.println("search size:"+searchResp.total);
+    }
+
+    @Test
+    void searchAfterTest(){
+        SearchRequestDto searchRequest = new SearchRequestDto("child_example")
+                .keyword("transfer","title")
+                .size(1);
+        SearchResultDto<ObjectNode> searchResult = searchService.searchAfter(searchRequest,ObjectNode.class);
+        Assertions.assertNotNull(searchResult);
+        System.out.println("search1 size:"+searchResult.size);
+
+        searchRequest.searchAfter = searchResult.searchAfterCursor;
+
+        SearchResultDto<ObjectNode> searchResult2 = searchService.searchAfter(searchRequest, ObjectNode.class);
+        Assertions.assertNotNull(searchResult2);
+        Assertions.assertTrue(searchResult2.total>0);
+        System.out.println("search2 size:"+searchResult2.size);
     }
 
 }

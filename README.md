@@ -40,9 +40,14 @@ SearchResultDto<Product> result = search.searchPage(dto, Product.class);
 result.documents.forEach(p -> ...);
 result.hits.get(0).highlightText("title");
 
-// 无需指定文档类型：直接返回官方 SearchResponse（文档为 ObjectNode）
-SearchResponse<ObjectNode> resp = search.search(dto);
-resp.hits().hits().forEach(h -> ...);
+// 无需指定文档类型：普通查询回 hits + total
+SearchResponseDto resp = search.search(dto);
+resp.total;
+resp.hits.forEach(System.out::println);
+
+// 带聚合：只回 aggregations（dto.aggs 非空时 hits/total 不填充）
+Map<String, Aggregate> aggs = search.search(
+        new SearchRequestDto("products").aggs(Agg.terms("by_brand", "brand"))).aggregations;
 
 // 3. 聚合
 AggResult agg = search.aggregate(new SearchRequestDto("orders"), List.of(
@@ -178,7 +183,7 @@ es-query/
 
 ## 验证
 
-- `mvn test`：29 个单测全部通过（序列化为标准 ES JSON），含 function_score 打分、collapse 折叠与 nested/filter/dateHistogram/range/composite 聚合用例；`EsClientFactoryTest` 用 JDK `HttpServer` 模拟 ES，验证建连、Basic Auth 与响应超时生效。测试类按被测类命名并与其同包：`QueryBuilderUtilTest`、`SearchServiceImplTest`、`EsClientFactoryTest`（service 模块）、`HitWrapperTest`（api 模块）。
+- `mvn test`：30 个单测全部通过（序列化为标准 ES JSON），含 function_score 打分、collapse 折叠、nested/filter/dateHistogram/range/composite 聚合用例，以及 `search()` 的 hits/total 与 aggregations 两种返回；`EsClientFactoryTest` 用 JDK `HttpServer` 模拟 ES，验证建连、Basic Auth 与响应超时生效。测试类按被测类命名并与其同包：`QueryBuilderUtilTest`、`SearchServiceImplTest`、`EsClientFactoryTest`（service 模块）、`HitWrapperTest`（api 模块）。
 - `SearchServiceIntegrationTest` 为 `@SpringBootTest` 端到端示例，需要本地 ES 9（localhost:9200）；本地没有实例时执行 `mvn test -Dtest='QueryBuilderUtilTest,SearchServiceImplTest,EsClientFactoryTest,HitWrapperTest' -Dsurefire.failIfNoSpecifiedTests=false`，或给该类加回 `@Disabled`。
 
 ## 注意
