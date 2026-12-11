@@ -26,12 +26,16 @@ public class Aggregation {
         /** 该桶文档数 */
         public long docCount;
 
-        /** 桶上的其他数据：子聚合名 -> 值（avg/sum/stats 等） */
+        /** 指标（标量）子聚合：名称 -> 值（avg/sum/stats 等） */
         public Map<String, Object> data = new LinkedHashMap<>();
+
+        /** 多级桶子聚合：名称 -> 下层桶列表 */
+        public Map<String, List<Bucket>> subAggs = new LinkedHashMap<>();
 
         @Override
         public String toString() {
-            return "Bucket{key=" + key + ", docCount=" + docCount + ", data=" + data + '}';
+            return "Bucket{key=" + key + ", docCount=" + docCount
+                    + ", data=" + data + ", subAggs=" + subAggs + '}';
         }
     }
 

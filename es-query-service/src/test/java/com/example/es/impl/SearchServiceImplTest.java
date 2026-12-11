@@ -24,6 +24,7 @@ import java.io.OutputStream;
 import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -150,7 +151,18 @@ class SearchServiceImplTest {
                     "sterms#by_amount": {
                       "doc_count_error_upper_bound": 0,
                       "sum_other_doc_count": 0,
-                      "buckets": [{"key": "10", "doc_count": 3}]
+                      "buckets": [
+                        {
+                          "key": "10",
+                          "doc_count": 3,
+                          "avg#avg_qty": {"value": 2.5},
+                          "sterms#by_brand": {
+                            "doc_count_error_upper_bound": 0,
+                            "sum_other_doc_count": 0,
+                            "buckets": [{"key": "huawei", "doc_count": 2}]
+                          }
+                        }
+                      ]
                     }
                   }
                 }
@@ -180,8 +192,16 @@ class SearchServiceImplTest {
             Aggregation byAmount = response.aggregations.get("by_amount");
             assertTrue(byAmount != null, String.valueOf(response));
             assertEquals(1, byAmount.buckets.size());
-            assertEquals("10", byAmount.buckets.get(0).key);
-            assertEquals(3, byAmount.buckets.get(0).docCount);
+            Aggregation.Bucket bucket = byAmount.buckets.get(0);
+            assertEquals("10", bucket.key);
+            assertEquals(3, bucket.docCount);
+            assertEquals(2.5, ((Number) bucket.data.get("avg_qty")).doubleValue(), 1e-9);
+
+            List<Aggregation.Bucket> brands = bucket.subAggs.get("by_brand");
+            assertEquals(1, brands.size());
+            assertEquals("huawei", brands.get(0).key);
+            assertEquals(2, brands.get(0).docCount);
+
             assertEquals(0, response.total);
             assertTrue(response.hits.isEmpty(), String.valueOf(response));
         } finally {

@@ -83,7 +83,7 @@ public class SearchServiceImpl implements SearchService {
         return result;
     }
 
-    /** Aggregate 树 -> 与客户端解耦的聚合结果（只保留桶 key 及数据） */
+    /** Aggregate 树 -> 与客户端解耦的聚合结果（只保留桶 key 及数据，支持多级） */
     private Map<String, com.example.es.dto.Aggregation> toAggregations(Map<String, Aggregate> raw) {
         Map<String, com.example.es.dto.Aggregation> result = new LinkedHashMap<>();
         AggResult parsed = new AggResult(raw);
@@ -92,11 +92,7 @@ public class SearchServiceImpl implements SearchService {
             aggregation.name = name;
             if (isBucket(aggregate)) {
                 for (AggResult.Bucket b : parsed.buckets(name)) {
-                    com.example.es.dto.Aggregation.Bucket bucket = new com.example.es.dto.Aggregation.Bucket();
-                    bucket.key = b.key;
-                    bucket.docCount = b.docCount;
-                    bucket.data.putAll(b.subAggs);
-                    aggregation.buckets.add(bucket);
+                    aggregation.buckets.add(toBucket(b));
                 }
             } else {
                 // 指标类聚合没有桶：整体作为一个 key=聚合名的数据项
@@ -108,6 +104,37 @@ public class SearchServiceImpl implements SearchService {
             result.put(name, aggregation);
         });
         return result;
+    }
+
+    /** 递归转换桶：标量子聚合进 data，桶子聚合进 subAggs */
+    private com.example.es.dto.Aggregation.Bucket toBucket(AggResult.Bucket src) {
+        com.example.es.dto.Aggregation.Bucket bucket = new com.example.es.dto.Aggregation.Bucket();
+        bucket.key = src.key;
+        bucket.docCount = src.docCount;
+        src.subAggs.forEach((name, value) -> {
+            List<AggResult.Bucket> nested = asBucketList(value);
+            if (nested == null) {
+                bucket.data.put(name, value);
+            } else {
+                List<com.example.es.dto.Aggregation.Bucket> sub = new ArrayList<>(nested.size());
+                nested.forEach(nb -> sub.add(toBucket(nb)));
+                bucket.subAggs.put(name, sub);
+            }
+        });
+        return bucket;
+    }
+
+    /** 子聚合值为桶列表时返回之；指标值或非桶列表返回 null */
+    private static List<AggResult.Bucket> asBucketList(Object value) {
+        if (!(value instanceof List<?> list)) {
+            return null;
+        }
+        if (!list.isEmpty() && !(list.get(0) instanceof AggResult.Bucket)) {
+            return null;
+        }
+        @SuppressWarnings("unchecked")
+        List<AggResult.Bucket> typed = (List<AggResult.Bucket>) list;
+        return typed;
     }
 
     private static boolean isBucket(Aggregate agg) {
