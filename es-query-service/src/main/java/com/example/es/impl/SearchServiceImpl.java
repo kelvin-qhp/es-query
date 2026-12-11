@@ -71,7 +71,7 @@ public class SearchServiceImpl implements SearchService {
         SearchResponseDto result = new SearchResponseDto();
         Map<String, Aggregate> aggregations = resp.aggregations();
         if (aggregations != null && !aggregations.isEmpty()) {
-            result.aggregations = aggregations;
+            result.aggregations = toAggregations(aggregations);
             return result;
         }
         result.total = resp.hits().total() == null ? 0 : (int) resp.hits().total().value();
@@ -81,6 +81,41 @@ public class SearchServiceImpl implements SearchService {
             }
         }
         return result;
+    }
+
+    /** Aggregate 树 -> 与客户端解耦的聚合结果（只保留桶 key 及数据） */
+    private Map<String, com.example.es.dto.Aggregation> toAggregations(Map<String, Aggregate> raw) {
+        Map<String, com.example.es.dto.Aggregation> result = new LinkedHashMap<>();
+        AggResult parsed = new AggResult(raw);
+        raw.forEach((name, aggregate) -> {
+            com.example.es.dto.Aggregation aggregation = new com.example.es.dto.Aggregation();
+            aggregation.name = name;
+            if (isBucket(aggregate)) {
+                for (AggResult.Bucket b : parsed.buckets(name)) {
+                    com.example.es.dto.Aggregation.Bucket bucket = new com.example.es.dto.Aggregation.Bucket();
+                    bucket.key = b.key;
+                    bucket.docCount = b.docCount;
+                    bucket.data.putAll(b.subAggs);
+                    aggregation.buckets.add(bucket);
+                }
+            } else {
+                // 指标类聚合没有桶：整体作为一个 key=聚合名的数据项
+                com.example.es.dto.Aggregation.Bucket bucket = new com.example.es.dto.Aggregation.Bucket();
+                bucket.key = name;
+                bucket.data.put("value", AggResult.read(aggregate));
+                aggregation.buckets.add(bucket);
+            }
+            result.put(name, aggregation);
+        });
+        return result;
+    }
+
+    private static boolean isBucket(Aggregate agg) {
+        return agg.isSterms() || agg.isLterms() || agg.isDterms()
+                || agg.isDateHistogram() || agg.isHistogram()
+                || agg.isRange() || agg.isDateRange()
+                || agg.isComposite() || agg.isFilter()
+                || agg.isNested() || agg.isGlobal() || agg.isReverseNested();
     }
 
     @Override

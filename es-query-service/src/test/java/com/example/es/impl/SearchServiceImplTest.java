@@ -7,6 +7,7 @@ import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import com.example.es.config.EsClientFactory;
 import com.example.es.config.EsProperties;
 import com.example.es.core.Agg;
+import com.example.es.dto.Aggregation;
 import com.example.es.dto.Collapse;
 import com.example.es.dto.Condition;
 import com.example.es.dto.SearchRequestDto;
@@ -176,7 +177,11 @@ class SearchServiceImplTest {
                     .aggs(Agg.terms("by_amount", "amount")));
 
             assertTrue(response.hasAggregations(), String.valueOf(response));
-            assertTrue(response.aggregations.containsKey("by_amount"), String.valueOf(response));
+            Aggregation byAmount = response.aggregations.get("by_amount");
+            assertTrue(byAmount != null, String.valueOf(response));
+            assertEquals(1, byAmount.buckets.size());
+            assertEquals("10", byAmount.buckets.get(0).key);
+            assertEquals(3, byAmount.buckets.get(0).docCount);
             assertEquals(0, response.total);
             assertTrue(response.hits.isEmpty(), String.valueOf(response));
         } finally {

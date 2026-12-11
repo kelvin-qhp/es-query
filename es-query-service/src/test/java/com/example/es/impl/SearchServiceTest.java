@@ -1,5 +1,6 @@
 package com.example.es.impl;
 
+import com.example.es.core.Agg;
 import com.example.es.dto.SearchRequestDto;
 import com.example.es.dto.SearchResponseDto;
 import com.example.es.dto.SearchResultDto;
@@ -25,6 +26,18 @@ public class SearchServiceTest {
         Assertions.assertNotNull(searchResp);
         Assertions.assertTrue(searchResp.total>0);
         System.out.println("search size:"+searchResp.total);
+    }
+
+    @Test
+    void searchAggTest(){
+
+        SearchRequestDto searchRequest = new SearchRequestDto("child_example")
+                .aggs(Agg.terms("tags","tags.keyword"))
+                .size(2);
+        SearchResponseDto searchResp = searchService.search(searchRequest);
+        Assertions.assertNotNull(searchResp);
+        Assertions.assertTrue(searchResp.total>0);
+        System.out.println("agg size:"+searchResp.total);
     }
 
     @Test

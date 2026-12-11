@@ -46,8 +46,9 @@ resp.total;
 resp.hits.forEach(System.out::println);
 
 // 带聚合：只回 aggregations（dto.aggs 非空时 hits/total 不填充）
-Map<String, Aggregate> aggs = search.search(
+Map<String, Aggregation> aggs = search.search(
         new SearchRequestDto("products").aggs(Agg.terms("by_brand", "brand"))).aggregations;
+aggs.get("by_brand").buckets.forEach(b -> System.out.println(b.key + " " + b.docCount));
 
 // 3. 聚合
 AggResult agg = search.aggregate(new SearchRequestDto("orders"), List.of(
