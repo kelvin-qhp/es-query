@@ -95,28 +95,28 @@ class SearchServiceIntegrationTest {
         assertEquals(5, page.hits.size());
         System.out.println("total=" + page.total + ", hits=" + page.hits.size());
 
-        // 3. 业务端 search(dto) + 聚合：terms + 子聚合 + 日期趋势 + stats
+        // 3. 业务端 agg()：terms + 子聚合 + 日期趋势 + stats
         SearchRequestDto aggDto = new SearchRequestDto(INDEX).aggs(
                 Agg.terms("by_brand", "brand").size(10).orderCountDesc()
                         .sub(Agg.avg("avg_price", "price")),
                 Agg.dateHistogram("trend", "create_time", "day", "yyyy-MM-dd")
                         .sub(Agg.cardinality("uv", "brand")),
                 Agg.stats("price_stats", "price"));
-        SearchResponseDto aggResp = service.agg(aggDto);
-        assertTrue(aggResp.hasAggregations(), String.valueOf(aggResp));
+        Map<String, Aggregation> aggregations = service.agg(aggDto);
+        assertFalse(aggregations.isEmpty());
 
-        Aggregation byBrand = aggResp.aggregations.get("by_brand");
+        Aggregation byBrand = aggregations.get("by_brand");
         assertNotNull(byBrand);
         assertEquals(2, byBrand.buckets.size());
         assertTrue(byBrand.buckets.get(0).data.containsKey("avg_price"));
         System.out.println("by_brand -> " + byBrand.buckets);
 
-        Aggregation trend = aggResp.aggregations.get("trend");
+        Aggregation trend = aggregations.get("trend");
         assertNotNull(trend);
         assertFalse(trend.buckets.isEmpty());
         System.out.println("trend buckets=" + trend.buckets.size());
 
-        Aggregation priceStats = aggResp.aggregations.get("price_stats");
+        Aggregation priceStats = aggregations.get("price_stats");
         assertNotNull(priceStats);
         Map<?, ?> stats = (Map<?, ?>) priceStats.buckets.get(0).data.get("value");
         assertEquals(30L, ((Number) stats.get("count")).longValue());

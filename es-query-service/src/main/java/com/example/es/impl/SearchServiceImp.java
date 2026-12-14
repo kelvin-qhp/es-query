@@ -3,6 +3,7 @@ package com.example.es.impl;
 import com.example.es.core.dto.respond.AggResult;
 import com.example.es.core.dto.respond.SearchBaseResponse;
 import com.example.es.core.service.SearchBaseService;
+import com.example.es.dto.Aggregation;
 import com.example.es.dto.SearchRequestDto;
 import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
@@ -44,7 +45,7 @@ public class SearchServiceImp implements SearchService {
     }
 
     @Override
-    public SearchResponseDto agg(SearchRequestDto dto) {
-        return SearchRespondUtil.toAggResponse(searchBaseService.agg(SearchRequestUtil.toBase(dto)));
+    public Map<String, Aggregation> agg(SearchRequestDto dto) {
+        return SearchRespondUtil.toAggregations(searchBaseService.agg(SearchRequestUtil.toBase(dto)).raw());
     }
 }

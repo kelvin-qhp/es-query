@@ -192,7 +192,7 @@ class SearchServiceImpTest {
             SearchResponseDto response = service.search(new SearchRequestDto("orders")
                     .aggs(Agg.terms("by_amount", "amount")));
 
-            assertAggByAmount(response);
+            assertAggByAmount(response.aggregations);
             assertEquals(0, response.total);
             assertTrue(response.hits.isEmpty(), String.valueOf(response));
         } finally {
@@ -209,22 +209,20 @@ class SearchServiceImpTest {
         try {
             SearchService service = serviceWith(client);
 
-            SearchResponseDto response = service.agg(new SearchRequestDto("orders")
+            Map<String, Aggregation> aggregations = service.agg(new SearchRequestDto("orders")
                     .aggs(Agg.terms("by_amount", "amount")));
 
-            assertAggByAmount(response);
-            assertEquals(0, response.total);
-            assertTrue(response.hits.isEmpty(), String.valueOf(response));
+            assertAggByAmount(aggregations);
         } finally {
             client.close();
             server.stop(0);
         }
     }
 
-    private static void assertAggByAmount(SearchResponseDto response) {
-        assertTrue(response.hasAggregations(), String.valueOf(response));
-        Aggregation byAmount = response.aggregations.get("by_amount");
-        assertTrue(byAmount != null, String.valueOf(response));
+    private static void assertAggByAmount(Map<String, Aggregation> aggregations) {
+        assertTrue(aggregations != null && !aggregations.isEmpty(), String.valueOf(aggregations));
+        Aggregation byAmount = aggregations.get("by_amount");
+        assertTrue(byAmount != null, String.valueOf(aggregations));
         assertEquals(1, byAmount.buckets.size());
         Aggregation.Bucket bucket = byAmount.buckets.get(0);
         assertEquals("10", bucket.key);
