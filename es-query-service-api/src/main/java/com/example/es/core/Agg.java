@@ -33,6 +33,8 @@ public class Agg {
     public String field;
     public Integer size;
     public String interval;
+    /** 日历日期直方图单位（calendar_interval）；非空时优先于 interval */
+    public CalendarInterval calendarInterval;
     public String format;
     public boolean countDesc;
     public Query filterQuery;
@@ -103,7 +105,9 @@ public class Agg {
     /** 日历日期直方图（Day/Month/...） */
     public static Agg dateHistogram(String name, String field, CalendarInterval interval, String format) {
         Agg a = new Agg(name, AggType.DATE_HISTOGRAM).field(field);
+        // 保留字面量便于排查；真正下发时使用 calendar_interval（jsonValue 如 "day" 不是合法 fixed_interval）
         a.interval = interval.jsonValue();
+        a.calendarInterval = interval;
         a.format = format;
         return a;
     }
@@ -241,6 +245,7 @@ public class Agg {
         copy.field = field;
         copy.size = size;
         copy.interval = interval;
+        copy.calendarInterval = calendarInterval;
         copy.format = format;
         copy.countDesc = countDesc;
         copy.filterQuery = filterQuery;
@@ -316,19 +321,11 @@ public class Agg {
             });
             case DATE_HISTOGRAM -> a.dateHistogram(dh -> {
                 dh.field(field);
-                if (interval != null) {
-                    switch (interval) {
-                        case "s", "Second" -> dh.calendarInterval(CalendarInterval.Second);
-                        case "m", "Minute" -> dh.calendarInterval(CalendarInterval.Minute);
-                        case "h", "Hour" -> dh.calendarInterval(CalendarInterval.Hour);
-                        case "d", "Day" -> dh.calendarInterval(CalendarInterval.Day);
-                        case "w", "Week" -> dh.calendarInterval(CalendarInterval.Week);
-                        case "M", "Month" -> dh.calendarInterval(CalendarInterval.Month);
-                        case "q", "Quarter" -> dh.calendarInterval(CalendarInterval.Quarter);
-                        case "y", "Year" -> dh.calendarInterval(CalendarInterval.Year);
-                        // 非日历单位（"30m"、"2h"）走 fixed_interval
-                        default -> dh.fixedInterval(f -> f.time(interval));
-                    }
+                if (calendarInterval != null) {
+                    dh.calendarInterval(calendarInterval);
+                } else if (interval != null) {
+                    // 固定间隔日期直方图（"30m"、"2h"）走 fixed_interval
+                    dh.fixedInterval(f -> f.time(interval));
                 }
                 if (format != null) {
                     dh.format(format);
