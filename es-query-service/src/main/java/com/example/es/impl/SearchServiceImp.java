@@ -35,7 +35,7 @@ public class SearchServiceImp implements SearchService {
         SearchBaseResponse<Map<String, Object>> response =
                 searchBaseService.search(SearchRequestUtil.toBase(dto));
         AggResult aggResult = response.aggregations;
-        if (aggResult != null && !aggResult.raw().isEmpty()) {
+        if (aggResult != null && !aggResult.getAggregations().isEmpty()) {
             return SearchRespondUtil.toAggResponse(aggResult);
         }
         SearchResponse result = new SearchResponse();
@@ -46,6 +46,6 @@ public class SearchServiceImp implements SearchService {
 
     @Override
     public Map<String, Aggregation> agg(SearchRequest dto) {
-        return SearchRespondUtil.toAggregations(searchBaseService.agg(SearchRequestUtil.toBase(dto)).raw());
+        return SearchRespondUtil.toAggregations(searchBaseService.agg(SearchRequestUtil.toBase(dto)).getAggregations());
     }
 }

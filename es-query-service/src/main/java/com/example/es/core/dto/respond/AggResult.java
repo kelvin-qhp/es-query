@@ -47,14 +47,14 @@ public class AggResult {
         }
     }
 
-    private final Map<String, Aggregate> raw;
+    private final Map<String, Aggregate> aggregations;
 
-    public AggResult(Map<String, Aggregate> raw) {
-        this.raw = raw == null ? Map.of() : raw;
+    public AggResult(Map<String, Aggregate> aggregations) {
+        this.aggregations = aggregations == null ? Map.of() : aggregations;
     }
 
-    public Map<String, Aggregate> raw() {
-        return raw;
+    public Map<String, Aggregate> getAggregations() {
+        return aggregations;
     }
 
     /** terms / range / dateRange / histogram / dateHistogram / composite / filter 等桶聚合统一入口 */
@@ -234,9 +234,9 @@ public class AggResult {
     }
 
     private Aggregate require(String name) {
-        Aggregate agg = raw.get(name);
+        Aggregate agg = aggregations.get(name);
         if (agg == null) {
-            throw new IllegalArgumentException("聚合结果不存在: " + name + "，现有: " + raw.keySet());
+            throw new IllegalArgumentException("聚合结果不存在: " + name + "，现有: " + aggregations.keySet());
         }
         return agg;
     }

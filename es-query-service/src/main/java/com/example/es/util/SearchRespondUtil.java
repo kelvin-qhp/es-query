@@ -46,8 +46,8 @@ public final class SearchRespondUtil {
     /** base 层聚合结果 -> 业务响应对象（只填充 aggregations，hits/total 为空） */
     public static SearchResponse toAggResponse(AggResult aggResult) {
         SearchResponse result = new SearchResponse();
-        if (aggResult != null && !aggResult.raw().isEmpty()) {
-            result.aggregations = toAggregations(aggResult.raw());
+        if (aggResult != null && !aggResult.getAggregations().isEmpty()) {
+            result.aggregations = toAggregations(aggResult.getAggregations());
         }
         return result;
     }
