@@ -8,7 +8,7 @@ import com.example.es.dto.Condition;
 import com.example.es.dto.SearchRequestDto;
 import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
-import com.example.es.util.SearchBaseRequestMapper;
+import com.example.es.util.SearchRequestUtil;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -123,12 +123,12 @@ class SearchServiceIntegrationTest {
         System.out.println("price_stats=" + stats);
 
         // 4. base 层 count
-        long total = baseService.count(SearchBaseRequestMapper.toBase(new SearchRequestDto(INDEX)));
+        long total = baseService.count(SearchRequestUtil.toBase(new SearchRequestDto(INDEX)));
         assertEquals(30, total);
 
         // 5. base 层 search_after 全量遍历
         long scrolled = baseService.searchAll(
-                SearchBaseRequestMapper.toBase(new SearchRequestDto(INDEX).sortAsc("price")),
+                SearchRequestUtil.toBase(new SearchRequestDto(INDEX).sortAsc("price")),
                 10, ObjectNode.class, batch -> {
                 });
         assertEquals(30, scrolled);

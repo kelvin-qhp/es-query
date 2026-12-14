@@ -15,9 +15,9 @@ import java.util.Map;
  * <p>
  * 这里集中处理官方客户端 DSL，业务实现类本身不直接接触 Query/Sort 等类型。
  */
-public final class SearchBaseRequestMapper {
+public final class SearchRequestUtil {
 
-    private SearchBaseRequestMapper() {
+    private SearchRequestUtil() {
     }
 
     public static SearchBaseRequest toBase(SearchRequestDto dto) {

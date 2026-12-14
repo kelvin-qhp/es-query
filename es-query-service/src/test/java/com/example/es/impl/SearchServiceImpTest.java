@@ -16,7 +16,7 @@ import com.example.es.dto.SearchRequestDto;
 import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
 import com.example.es.util.JsonUtils;
-import com.example.es.util.SearchBaseRequestMapper;
+import com.example.es.util.SearchRequestUtil;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class SearchServiceImpTest {
 
     private static String toJson(SearchRequestDto dto) {
         // 业务 DTO -> base 请求 -> 官方 SearchRequest，仅做 DSL 构建，不访问客户端
-        SearchBaseRequest request = SearchBaseRequestMapper.toBase(dto);
+        SearchBaseRequest request = SearchRequestUtil.toBase(dto);
         SearchRequest req = new SearchBaseServiceImpl().toSearchRequest(request, request.aggs, request.size);
         StringWriter sw = new StringWriter();
         try (JsonGenerator gen = MAPPER.jsonProvider().createGenerator(sw)) {
