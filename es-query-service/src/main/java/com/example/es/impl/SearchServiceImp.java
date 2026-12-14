@@ -4,8 +4,8 @@ import com.example.es.core.dto.respond.AggResult;
 import com.example.es.core.dto.respond.SearchBaseResponse;
 import com.example.es.core.service.SearchBaseService;
 import com.example.es.dto.Aggregation;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchRequest;
+import com.example.es.dto.SearchResponse;
 import com.example.es.service.SearchService;
 import com.example.es.util.SearchRequestUtil;
 import com.example.es.util.SearchRespondUtil;
@@ -26,26 +26,26 @@ public class SearchServiceImp implements SearchService {
     private SearchBaseService searchBaseService;
 
     @Override
-    public <T> List<T> search(SearchRequestDto dto, Class<T> clazz) {
+    public <T> List<T> search(SearchRequest dto, Class<T> clazz) {
         return searchBaseService.search(SearchRequestUtil.toBase(dto), clazz).documents;
     }
 
     @Override
-    public SearchResponseDto search(SearchRequestDto dto) {
+    public SearchResponse search(SearchRequest dto) {
         SearchBaseResponse<Map<String, Object>> response =
                 searchBaseService.search(SearchRequestUtil.toBase(dto));
         AggResult aggResult = response.aggregations;
         if (aggResult != null && !aggResult.raw().isEmpty()) {
             return SearchRespondUtil.toAggResponse(aggResult);
         }
-        SearchResponseDto result = new SearchResponseDto();
+        SearchResponse result = new SearchResponse();
         result.total = (int) response.total;
         result.hits.addAll(response.documents);
         return result;
     }
 
     @Override
-    public Map<String, Aggregation> agg(SearchRequestDto dto) {
+    public Map<String, Aggregation> agg(SearchRequest dto) {
         return SearchRespondUtil.toAggregations(searchBaseService.agg(SearchRequestUtil.toBase(dto)).raw());
     }
 }

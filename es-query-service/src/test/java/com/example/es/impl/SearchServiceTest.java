@@ -2,8 +2,8 @@ package com.example.es.impl;
 
 import com.example.es.dto.Agg;
 import com.example.es.dto.Aggregation;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchRequest;
+import com.example.es.dto.SearchResponse;
 import com.example.es.service.SearchService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -23,10 +23,10 @@ public class SearchServiceTest {
 
     @Test
     void searchTest() {
-        SearchRequestDto searchRequest = new SearchRequestDto("child_example")
+        SearchRequest searchRequest = new SearchRequest("child_example")
                 .keyword("transfer", "title")
                 .size(2);
-        SearchResponseDto searchResp = searchService.search(searchRequest);
+        SearchResponse searchResp = searchService.search(searchRequest);
         Assertions.assertNotNull(searchResp);
         Assertions.assertTrue(searchResp.total > 0);
         System.out.println("search size:" + searchResp.total);
@@ -34,10 +34,10 @@ public class SearchServiceTest {
 
     @Test
     void searchAggTest() {
-        SearchRequestDto searchRequest = new SearchRequestDto("child_example")
+        SearchRequest searchRequest = new SearchRequest("child_example")
                 .aggs(Agg.terms("tags", "tags.keyword"))
                 .size(2);
-        SearchResponseDto searchResp = searchService.search(searchRequest);
+        SearchResponse searchResp = searchService.search(searchRequest);
         Assertions.assertNotNull(searchResp);
         Assertions.assertTrue(searchResp.hasAggregations(), String.valueOf(searchResp));
         System.out.println("agg buckets:" + searchResp.aggregations.get("tags").buckets.size());
@@ -45,7 +45,7 @@ public class SearchServiceTest {
 
     @Test
     void aggTest() {
-        SearchRequestDto aggRequest = new SearchRequestDto("child_example")
+        SearchRequest aggRequest = new SearchRequest("child_example")
                 .aggs(Agg.terms("tags", "tags.keyword"));
         Map<String, Aggregation> aggregations = searchService.agg(aggRequest);
         Assertions.assertNotNull(aggregations);

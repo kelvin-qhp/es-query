@@ -5,13 +5,13 @@ import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch.core.search.FieldCollapse;
 import co.elastic.clients.elasticsearch.core.search.HighlightField;
 import com.example.es.core.dto.request.SearchBaseRequest;
-import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchRequest;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 业务请求 {@link SearchRequestDto} -> base 层 {@link SearchBaseRequest} 的转换。
+ * 业务请求 {@link SearchRequest} -> base 层 {@link SearchBaseRequest} 的转换。
  * <p>
  * 这里集中处理官方客户端 DSL，业务实现类本身不直接接触 Query/Sort 等类型。
  */
@@ -20,7 +20,7 @@ public final class SearchRequestUtil {
     private SearchRequestUtil() {
     }
 
-    public static SearchBaseRequest toBase(SearchRequestDto dto) {
+    public static SearchBaseRequest toBase(SearchRequest dto) {
         SearchBaseRequest request = new SearchBaseRequest(dto.index);
         request.query = QueryBuilderUtil.buildDto(dto);
         request.from = dto.from;

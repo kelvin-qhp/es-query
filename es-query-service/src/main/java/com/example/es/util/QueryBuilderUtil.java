@@ -17,7 +17,7 @@ import com.example.es.exception.EsException;
 import com.example.es.dto.Condition;
 import com.example.es.dto.FunctionScore;
 import com.example.es.dto.ScoreFunction;
-import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchRequest;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 将 Condition / SearchRequestDto 转换为官方客户端的 Query（ES java client 9.x）。
+ * 将 Condition / SearchRequest 转换为官方客户端的 Query（ES java client 9.x）。
  */
 public final class QueryBuilderUtil {
 
@@ -149,13 +149,13 @@ public final class QueryBuilderUtil {
         }));
     }
 
-    /** SearchRequestDto -> 顶层 Query */
-    public static Query buildDto(SearchRequestDto dto) {
+    /** SearchRequest -> 顶层 Query */
+    public static Query buildDto(SearchRequest dto) {
         return applyFunctionScore(dto, buildBaseQuery(dto));
     }
 
     /** bool 组合或 rawQuery 的基础 query；未配置 function_score 时即为最终 query */
-    private static Query buildBaseQuery(SearchRequestDto dto) {
+    private static Query buildBaseQuery(SearchRequest dto) {
         if (dto.rawQueryJson != null) {
             return Query.of(q -> q.withJson(new java.io.StringReader(dto.rawQueryJson)));
         }
@@ -192,7 +192,7 @@ public final class QueryBuilderUtil {
     // ==================== function_score ====================
 
     /** 配置了 functionScore 时把基础 query 包一层 function_score，否则原样返回 */
-    private static Query applyFunctionScore(SearchRequestDto dto, Query base) {
+    private static Query applyFunctionScore(SearchRequest dto, Query base) {
         FunctionScore fs = dto.functionScore;
         if (fs == null || fs.functions.isEmpty()) {
             return base;

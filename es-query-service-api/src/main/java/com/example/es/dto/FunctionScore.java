@@ -6,10 +6,10 @@ import java.util.List;
 
 /**
  * function_score 包装配置：函数列表 + 多函数组合方式 + 基础得分结合方式。
- * 挂到 SearchRequestDto.functionScore() 后，最终 query 会被包一层 function_score。
+ * 挂到 SearchRequest.functionScore() 后，最终 query 会被包一层 function_score。
  *
  * <pre>
- * new SearchRequestDto("products")
+ * new SearchRequest("products")
  *         .keyword("手机")
  *         .functionScore(FunctionScore.of(
  *                 ScoreFunction.dateGauss("create_time", "now", "30d", 0.5).weight(2.0),

@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * 单条查询条件。通过静态工厂创建，可挂到 SearchRequestDto 的 must/should/mustNot 上。
+ * 单条查询条件。通过静态工厂创建，可挂到 SearchRequest 的 must/should/mustNot 上。
  */
 public class Condition {
 

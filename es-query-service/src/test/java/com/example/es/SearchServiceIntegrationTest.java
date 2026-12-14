@@ -5,8 +5,8 @@ import com.example.es.core.service.SearchBaseService;
 import com.example.es.dto.Agg;
 import com.example.es.dto.Aggregation;
 import com.example.es.dto.Condition;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchRequest;
+import com.example.es.dto.SearchResponse;
 import com.example.es.service.SearchService;
 import com.example.es.util.SearchRequestUtil;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -78,7 +78,7 @@ class SearchServiceIntegrationTest {
     @Test
     void fullFlow() {
         // 1. 业务端 search(dto, Class)：条件查询 + 高亮 + 排序 + 分页
-        SearchRequestDto dto = new SearchRequestDto(INDEX)
+        SearchRequest dto = new SearchRequest(INDEX)
                 .keyword("商品", "title")
                 .filter(Condition.term("status", 1), Condition.range("price", 0, 200))
                 .mustNot(Condition.term("brand", "xiaomi"))
@@ -90,13 +90,13 @@ class SearchServiceIntegrationTest {
         System.out.println("docs=" + docs.size());
 
         // 2. 业务端 search(dto)：返回 hits + total（不依赖 ES 客户端类型）
-        SearchResponseDto page = service.search(dto);
+        SearchResponse page = service.search(dto);
         assertEquals(11, page.total);
         assertEquals(5, page.hits.size());
         System.out.println("total=" + page.total + ", hits=" + page.hits.size());
 
         // 3. 业务端 agg()：terms + 子聚合 + 日期趋势 + stats
-        SearchRequestDto aggDto = new SearchRequestDto(INDEX).aggs(
+        SearchRequest aggDto = new SearchRequest(INDEX).aggs(
                 Agg.terms("by_brand", "brand").size(10).orderCountDesc()
                         .sub(Agg.avg("avg_price", "price")),
                 Agg.dateHistogram("trend", "create_time", "day", "yyyy-MM-dd")
@@ -123,12 +123,12 @@ class SearchServiceIntegrationTest {
         System.out.println("price_stats=" + stats);
 
         // 4. base 层 count
-        long total = baseService.count(SearchRequestUtil.toBase(new SearchRequestDto(INDEX)));
+        long total = baseService.count(SearchRequestUtil.toBase(new SearchRequest(INDEX)));
         assertEquals(30, total);
 
         // 5. base 层 search_after 全量遍历
         long scrolled = baseService.searchAll(
-                SearchRequestUtil.toBase(new SearchRequestDto(INDEX).sortAsc("price")),
+                SearchRequestUtil.toBase(new SearchRequest(INDEX).sortAsc("price")),
                 10, ObjectNode.class, batch -> {
                 });
         assertEquals(30, scrolled);

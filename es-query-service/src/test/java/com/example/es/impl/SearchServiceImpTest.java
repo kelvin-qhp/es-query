@@ -1,7 +1,6 @@
 package com.example.es.impl;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import com.example.es.config.EsClientFactory;
@@ -12,8 +11,8 @@ import com.example.es.dto.Agg;
 import com.example.es.dto.Aggregation;
 import com.example.es.dto.Collapse;
 import com.example.es.dto.Condition;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchRequest;
+import com.example.es.dto.SearchResponse;
 import com.example.es.service.SearchService;
 import com.example.es.util.JsonUtils;
 import com.example.es.util.SearchRequestUtil;
@@ -88,10 +87,11 @@ class SearchServiceImpTest {
             }
             """;
 
-    private static String toJson(SearchRequestDto dto) {
+    private static String toJson(SearchRequest dto) {
         // 业务 DTO -> base 请求 -> 官方 SearchRequest，仅做 DSL 构建，不访问客户端
         SearchBaseRequest request = SearchRequestUtil.toBase(dto);
-        SearchRequest req = new SearchBaseServiceImpl().toSearchRequest(request, request.aggs, request.size);
+        co.elastic.clients.elasticsearch.core.SearchRequest req =
+                new SearchBaseServiceImpl().toSearchRequest(request, request.aggs, request.size);
         StringWriter sw = new StringWriter();
         try (JsonGenerator gen = MAPPER.jsonProvider().createGenerator(sw)) {
             req.serialize(gen, MAPPER);
@@ -126,7 +126,7 @@ class SearchServiceImpTest {
 
     @Test
     void collapseWithInnerHitsAndSort() {
-        SearchRequestDto dto = new SearchRequestDto("orders")
+        SearchRequest dto = new SearchRequest("orders")
                 .filter(Condition.term("status", 1))
                 .collapse(Collapse.on("user_id").innerHits("others", 3)
                         .innerHitsFields("order_no", "amount"))
@@ -141,7 +141,7 @@ class SearchServiceImpTest {
 
     @Test
     void defaultInnerHitsName() {
-        String json = toJson(new SearchRequestDto("orders")
+        String json = toJson(new SearchRequest("orders")
                 .collapse(Collapse.on("user_id").innerHits(2)));
         assertTrue(json.contains("\"name\":\"collapse_inner\""), json);
         assertTrue(json.contains("\"size\":2"), json);
@@ -149,14 +149,14 @@ class SearchServiceImpTest {
 
     @Test
     void collapseWithoutInnerHits() {
-        String json = toJson(new SearchRequestDto("orders").collapse("user_id"));
+        String json = toJson(new SearchRequest("orders").collapse("user_id"));
         assertTrue(json.contains("\"collapse\":{\"field\":\"user_id\"}"), json);
         assertFalse(json.contains("inner_hits"), json);
     }
 
     @Test
     void noCollapseKeepsRequestClean() {
-        String json = toJson(new SearchRequestDto("orders").filter(Condition.term("status", 1)));
+        String json = toJson(new SearchRequest("orders").filter(Condition.term("status", 1)));
         assertFalse(json.contains("collapse"), json);
     }
 
@@ -168,7 +168,7 @@ class SearchServiceImpTest {
         try {
             SearchService service = serviceWith(client);
 
-            SearchResponseDto response = service.search(new SearchRequestDto("orders"));
+            SearchResponse response = service.search(new SearchRequest("orders"));
 
             assertEquals(2, response.total);
             Map<String, Object> first = response.hits.get(0);
@@ -189,7 +189,7 @@ class SearchServiceImpTest {
         try {
             SearchService service = serviceWith(client);
 
-            SearchResponseDto response = service.search(new SearchRequestDto("orders")
+            SearchResponse response = service.search(new SearchRequest("orders")
                     .aggs(Agg.terms("by_amount", "amount")));
 
             assertAggByAmount(response.aggregations);
@@ -209,7 +209,7 @@ class SearchServiceImpTest {
         try {
             SearchService service = serviceWith(client);
 
-            Map<String, Aggregation> aggregations = service.agg(new SearchRequestDto("orders")
+            Map<String, Aggregation> aggregations = service.agg(new SearchRequest("orders")
                     .aggs(Agg.terms("by_amount", "amount")));
 
             assertAggByAmount(aggregations);

@@ -3,7 +3,7 @@ package com.example.es.util;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
 import com.example.es.core.dto.respond.AggResult;
 import com.example.es.dto.Aggregation;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchResponse;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,8 +44,8 @@ public final class SearchRespondUtil {
     }
 
     /** base 层聚合结果 -> 业务响应对象（只填充 aggregations，hits/total 为空） */
-    public static SearchResponseDto toAggResponse(AggResult aggResult) {
-        SearchResponseDto result = new SearchResponseDto();
+    public static SearchResponse toAggResponse(AggResult aggResult) {
+        SearchResponse result = new SearchResponse();
         if (aggResult != null && !aggResult.raw().isEmpty()) {
             result.aggregations = toAggregations(aggResult.raw());
         }

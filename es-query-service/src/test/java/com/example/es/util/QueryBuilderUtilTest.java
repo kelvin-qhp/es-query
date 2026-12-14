@@ -7,7 +7,7 @@ import com.example.es.dto.Agg;
 import com.example.es.dto.Condition;
 import com.example.es.dto.FunctionScore;
 import com.example.es.dto.ScoreFunction;
-import com.example.es.dto.SearchRequestDto;
+import com.example.es.dto.SearchRequest;
 import com.example.es.exception.EsException;
 import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.Test;
@@ -67,7 +67,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void boolComposition() {
-        SearchRequestDto dto = new SearchRequestDto("idx")
+        SearchRequest dto = new SearchRequest("idx")
                 .keyword("手机", "title^3")
                 .must(Condition.match("desc", "5G"))
                 .filter(Condition.term("status", 1))
@@ -154,7 +154,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void nestedQueryInFilterContextKeepsBoolStructure() {
-        SearchRequestDto dto = new SearchRequestDto("orders")
+        SearchRequest dto = new SearchRequest("orders")
                 .keyword("手机")
                 .filter(Condition.term("status", 1),
                         Condition.nested("items", Condition.term("items.warehouse", "hz")));
@@ -209,7 +209,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void gaussDecayWithWeightAndFilter() {
-        SearchRequestDto dto = new SearchRequestDto("idx")
+        SearchRequest dto = new SearchRequest("idx")
                 .keyword("手机")
                 .functionScore(FunctionScore.of(
                         ScoreFunction.gauss("price", 100, 50, 0.5).when(Condition.term("status", 1))
@@ -226,7 +226,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void dateDecayAsJsonStrings() {
-        SearchRequestDto dto = new SearchRequestDto("idx")
+        SearchRequest dto = new SearchRequest("idx")
                 .must(Condition.match("title", "news"))
                 .functionScore(FunctionScore.of(
                         ScoreFunction.dateGauss("create_time", "now", "30d", 0.5).offset("7d")));
@@ -238,7 +238,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void fieldValueAndScriptAndModes() {
-        SearchRequestDto dto = new SearchRequestDto("idx")
+        SearchRequest dto = new SearchRequest("idx")
                 .keyword("abc")
                 .functionScore(FunctionScore.of(
                         ScoreFunction.fieldValue("popularity", 1.2, 1.0).modifier("log1p"),
@@ -256,7 +256,7 @@ class QueryBuilderUtilTest {
 
     @Test
     void wrapsRawQueryAndPureWeight() {
-        SearchRequestDto dto = new SearchRequestDto("idx");
+        SearchRequest dto = new SearchRequest("idx");
         dto.rawQueryJson = "{\"match_all\":{}}";
         dto.functionScore = FunctionScore.of(ScoreFunction.pureWeight(3.0))
                 .weight(5.0, Condition.term("vip", true));
@@ -268,13 +268,13 @@ class QueryBuilderUtilTest {
 
     @Test
     void noFunctionScoreKeepsPlainQuery() {
-        String json = toJson(QueryBuilderUtil.buildDto(new SearchRequestDto("idx").keyword("a")));
+        String json = toJson(QueryBuilderUtil.buildDto(new SearchRequest("idx").keyword("a")));
         assertFalse(json.contains("function_score"), json);
     }
 
     @Test
     void illegalFunctionScoreModeThrows() {
-        SearchRequestDto dto = new SearchRequestDto("idx")
+        SearchRequest dto = new SearchRequest("idx")
                 .keyword("a")
                 .functionScore(FunctionScore.of(ScoreFunction.random("_seq_no")).scoreMode("bad"));
         assertThrows(EsException.class, () -> QueryBuilderUtil.buildDto(dto));

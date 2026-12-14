@@ -1,8 +1,8 @@
 package com.example.es.service;
 
 import com.example.es.dto.Aggregation;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
+import com.example.es.dto.SearchRequest;
+import com.example.es.dto.SearchResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -16,11 +16,11 @@ import java.util.Map;
 public interface SearchService {
 
     /** 执行 DTO 查询，返回业务文档列表 */
-    <T> List<T> search(SearchRequestDto dto, Class<T> clazz);
+    <T> List<T> search(SearchRequest dto, Class<T> clazz);
 
     /** 执行 DTO 查询：普通查询返回 hits+total；dto.aggs 非空时只返回 aggregations */
-    SearchResponseDto search(SearchRequestDto dto);
+    SearchResponse search(SearchRequest dto);
 
     /** 纯聚合查询（size=0，使用 dto.aggs）：返回聚合名 -> 聚合结果 */
-    Map<String, Aggregation> agg(SearchRequestDto dto);
+    Map<String, Aggregation> agg(SearchRequest dto);
 }

@@ -16,7 +16,7 @@ import java.util.Map;
  * 面向 Elasticsearch 客户端的查询请求（base 层内部 DTO）。
  * <p>
  * 字段均为官方客户端类型或其直接映射，不对外暴露给业务端；
- * 业务请求 {@code SearchRequestDto} 由 {@code SearchRequestUtil} 转换为本对象。
+ * 业务请求 {@code SearchRequest} 由 {@code SearchRequestUtil} 转换为本对象。
  */
 public class SearchBaseRequest {
 

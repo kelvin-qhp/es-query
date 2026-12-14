@@ -8,7 +8,7 @@ import java.util.List;
  * 配合 inner_hits 可取出被折叠掉的其余文档。
  *
  * <pre>
- * new SearchRequestDto("orders")
+ * new SearchRequest("orders")
  *         .collapse(Collapse.on("user_id").innerHits(3))
  *         .sortDesc("amount");
  * </pre>
