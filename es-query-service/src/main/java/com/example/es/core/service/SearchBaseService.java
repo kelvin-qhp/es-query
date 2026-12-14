@@ -39,7 +39,7 @@ public interface SearchBaseService {
     // ==================== 聚合 ====================
 
     /** 纯聚合查询（size=0），返回解析后的聚合结果 */
-    AggResult aggregate(SearchBaseRequest request);
+    AggResult agg(SearchBaseRequest request);
 
     /** composite 聚合游标遍历：每轮把桶交给 handler，afterKey 自动续传，直到取空 */
     void compositeEach(SearchBaseRequest request, Agg compositeAgg, Consumer<AggResult.Bucket> handler);

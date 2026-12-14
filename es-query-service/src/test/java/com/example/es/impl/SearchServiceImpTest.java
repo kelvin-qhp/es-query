@@ -22,6 +22,7 @@ import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.StringWriter;
 import java.net.InetSocketAddress;
@@ -39,6 +40,53 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SearchServiceImpTest {
 
     private static final JsonpMapper MAPPER = new JacksonJsonpMapper(JsonUtils.mapper());
+
+    private static final String SEARCH_JSON = """
+            {
+              "took": 2,
+              "timed_out": false,
+              "_shards": {"total": 1, "successful": 1, "skipped": 0, "failed": 0},
+              "hits": {
+                "total": {"value": 2, "relation": "eq"},
+                "max_score": 1.0,
+                "hits": [
+                  {"_index": "orders", "_id": "o-1", "_score": 1.0, "_source": {"order_no": "A1", "amount": 10}},
+                  {"_index": "orders", "_id": "o-2", "_score": 1.0, "_source": {"order_no": "B2", "vip": true}}
+                ]
+              }
+            }
+            """;
+
+    private static final String AGG_JSON = """
+            {
+              "took": 2,
+              "timed_out": false,
+              "_shards": {"total": 1, "successful": 1, "skipped": 0, "failed": 0},
+              "hits": {
+                "total": {"value": 5, "relation": "eq"},
+                "max_score": null,
+                "hits": []
+              },
+              "aggregations": {
+                "sterms#by_amount": {
+                  "doc_count_error_upper_bound": 0,
+                  "sum_other_doc_count": 0,
+                  "buckets": [
+                    {
+                      "key": "10",
+                      "doc_count": 3,
+                      "avg#avg_qty": {"value": 2.5},
+                      "sterms#by_brand": {
+                        "doc_count_error_upper_bound": 0,
+                        "sum_other_doc_count": 0,
+                        "buckets": [{"key": "huawei", "doc_count": 2}]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """;
 
     private static String toJson(SearchRequestDto dto) {
         // 业务 DTO -> base 请求 -> 官方 SearchRequest，仅做 DSL 构建，不访问客户端
@@ -58,6 +106,22 @@ class SearchServiceImpTest {
         SearchServiceImp service = new SearchServiceImp();
         ReflectionTestUtils.setField(service, "searchBaseService", base);
         return service;
+    }
+
+    /** 启动固定返回指定 JSON 的 ES 桩服务 */
+    private static HttpServer startStub(String responseJson) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            byte[] body = responseJson.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.getResponseHeaders().add("X-Elastic-Product", "Elasticsearch");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+        return server;
     }
 
     @Test
@@ -98,33 +162,7 @@ class SearchServiceImpTest {
 
     @Test
     void searchWithoutClassReturnsSearchResponse() throws Exception {
-        String searchJson = """
-                {
-                  "took": 2,
-                  "timed_out": false,
-                  "_shards": {"total": 1, "successful": 1, "skipped": 0, "failed": 0},
-                  "hits": {
-                    "total": {"value": 2, "relation": "eq"},
-                    "max_score": 1.0,
-                    "hits": [
-                      {"_index": "orders", "_id": "o-1", "_score": 1.0, "_source": {"order_no": "A1", "amount": 10}},
-                      {"_index": "orders", "_id": "o-2", "_score": 1.0, "_source": {"order_no": "B2", "vip": true}}
-                    ]
-                  }
-                }
-                """;
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            byte[] body = searchJson.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.getResponseHeaders().add("X-Elastic-Product", "Elasticsearch");
-            exchange.sendResponseHeaders(200, body.length);
-            try (OutputStream out = exchange.getResponseBody()) {
-                out.write(body);
-            }
-        });
-        server.start();
-
+        HttpServer server = startStub(SEARCH_JSON);
         ElasticsearchClient client = EsClientFactory.create2(
                 new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
         try {
@@ -145,48 +183,7 @@ class SearchServiceImpTest {
 
     @Test
     void searchWithAggsReturnsAggregationsOnly() throws Exception {
-        String aggJson = """
-                {
-                  "took": 2,
-                  "timed_out": false,
-                  "_shards": {"total": 1, "successful": 1, "skipped": 0, "failed": 0},
-                  "hits": {
-                    "total": {"value": 5, "relation": "eq"},
-                    "max_score": null,
-                    "hits": []
-                  },
-                  "aggregations": {
-                    "sterms#by_amount": {
-                      "doc_count_error_upper_bound": 0,
-                      "sum_other_doc_count": 0,
-                      "buckets": [
-                        {
-                          "key": "10",
-                          "doc_count": 3,
-                          "avg#avg_qty": {"value": 2.5},
-                          "sterms#by_brand": {
-                            "doc_count_error_upper_bound": 0,
-                            "sum_other_doc_count": 0,
-                            "buckets": [{"key": "huawei", "doc_count": 2}]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-                """;
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            byte[] body = aggJson.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.getResponseHeaders().add("X-Elastic-Product", "Elasticsearch");
-            exchange.sendResponseHeaders(200, body.length);
-            try (OutputStream out = exchange.getResponseBody()) {
-                out.write(body);
-            }
-        });
-        server.start();
-
+        HttpServer server = startStub(AGG_JSON);
         ElasticsearchClient client = EsClientFactory.create2(
                 new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
         try {
@@ -195,25 +192,48 @@ class SearchServiceImpTest {
             SearchResponseDto response = service.search(new SearchRequestDto("orders")
                     .aggs(Agg.terms("by_amount", "amount")));
 
-            assertTrue(response.hasAggregations(), String.valueOf(response));
-            Aggregation byAmount = response.aggregations.get("by_amount");
-            assertTrue(byAmount != null, String.valueOf(response));
-            assertEquals(1, byAmount.buckets.size());
-            Aggregation.Bucket bucket = byAmount.buckets.get(0);
-            assertEquals("10", bucket.key);
-            assertEquals(3, bucket.docCount);
-            assertEquals(2.5, ((Number) bucket.data.get("avg_qty")).doubleValue(), 1e-9);
-
-            List<Aggregation.Bucket> brands = bucket.subAggs.get("by_brand");
-            assertEquals(1, brands.size());
-            assertEquals("huawei", brands.get(0).key);
-            assertEquals(2, brands.get(0).docCount);
-
+            assertAggByAmount(response);
             assertEquals(0, response.total);
             assertTrue(response.hits.isEmpty(), String.valueOf(response));
         } finally {
             client.close();
             server.stop(0);
         }
+    }
+
+    @Test
+    void aggReturnsAggregationsOnly() throws Exception {
+        HttpServer server = startStub(AGG_JSON);
+        ElasticsearchClient client = EsClientFactory.create2(
+                new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
+        try {
+            SearchService service = serviceWith(client);
+
+            SearchResponseDto response = service.agg(new SearchRequestDto("orders")
+                    .aggs(Agg.terms("by_amount", "amount")));
+
+            assertAggByAmount(response);
+            assertEquals(0, response.total);
+            assertTrue(response.hits.isEmpty(), String.valueOf(response));
+        } finally {
+            client.close();
+            server.stop(0);
+        }
+    }
+
+    private static void assertAggByAmount(SearchResponseDto response) {
+        assertTrue(response.hasAggregations(), String.valueOf(response));
+        Aggregation byAmount = response.aggregations.get("by_amount");
+        assertTrue(byAmount != null, String.valueOf(response));
+        assertEquals(1, byAmount.buckets.size());
+        Aggregation.Bucket bucket = byAmount.buckets.get(0);
+        assertEquals("10", bucket.key);
+        assertEquals(3, bucket.docCount);
+        assertEquals(2.5, ((Number) bucket.data.get("avg_qty")).doubleValue(), 1e-9);
+
+        List<Aggregation.Bucket> brands = bucket.subAggs.get("by_brand");
+        assertEquals(1, brands.size());
+        assertEquals("huawei", brands.get(0).key);
+        assertEquals(2, brands.get(0).docCount);
     }
 }

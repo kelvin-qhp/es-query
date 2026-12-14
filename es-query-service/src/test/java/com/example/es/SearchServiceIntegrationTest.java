@@ -102,7 +102,7 @@ class SearchServiceIntegrationTest {
                 Agg.dateHistogram("trend", "create_time", "day", "yyyy-MM-dd")
                         .sub(Agg.cardinality("uv", "brand")),
                 Agg.stats("price_stats", "price"));
-        SearchResponseDto aggResp = service.search(aggDto);
+        SearchResponseDto aggResp = service.agg(aggDto);
         assertTrue(aggResp.hasAggregations(), String.valueOf(aggResp));
 
         Aggregation byBrand = aggResp.aggregations.get("by_brand");

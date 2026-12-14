@@ -102,7 +102,7 @@ public class SearchBaseServiceImpl implements SearchBaseService {
     // ==================== 聚合 ====================
 
     @Override
-    public AggResult aggregate(SearchBaseRequest request) {
+    public AggResult agg(SearchBaseRequest request) {
         long start = System.currentTimeMillis();
         try {
             SearchRequest req = toSearchRequest(request, request.aggs, 0);
@@ -120,7 +120,7 @@ public class SearchBaseServiceImpl implements SearchBaseService {
         while (true) {
             Agg round = compositeAgg.withAfter(after);
             request.aggs = AggregationBuilder.buildMap(List.of(round));
-            AggResult result = aggregate(request);
+            AggResult result = agg(request);
             List<AggResult.Bucket> buckets = result.buckets(compositeAgg.name);
             if (buckets.isEmpty()) {
                 return;

@@ -18,4 +18,7 @@ public interface SearchService {
 
     /** 执行 DTO 查询：普通查询返回 hits+total；dto.aggs 非空时只返回 aggregations */
     SearchResponseDto search(SearchRequestDto dto);
+
+    /** 纯聚合查询（size=0，使用 dto.aggs）：返回 SearchResponseDto，仅填充 aggregations */
+    SearchResponseDto agg(SearchRequestDto dto);
 }

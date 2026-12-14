@@ -33,14 +33,18 @@ public class SearchServiceImp implements SearchService {
     public SearchResponseDto search(SearchRequestDto dto) {
         SearchBaseResponse<Map<String, Object>> response =
                 searchBaseService.search(SearchRequestUtil.toBase(dto));
-        SearchResponseDto result = new SearchResponseDto();
         AggResult aggResult = response.aggregations;
         if (aggResult != null && !aggResult.raw().isEmpty()) {
-            result.aggregations = SearchRespondUtil.toAggregations(aggResult.raw());
-            return result;
+            return SearchRespondUtil.toAggResponse(aggResult);
         }
+        SearchResponseDto result = new SearchResponseDto();
         result.total = (int) response.total;
         result.hits.addAll(response.documents);
         return result;
+    }
+
+    @Override
+    public SearchResponseDto agg(SearchRequestDto dto) {
+        return SearchRespondUtil.toAggResponse(searchBaseService.agg(SearchRequestUtil.toBase(dto)));
     }
 }
