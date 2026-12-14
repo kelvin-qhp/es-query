@@ -19,6 +19,17 @@
             <groupId>com.example</groupId>
             <artifactId>es-query-service-api</artifactId>
         </dependency>
+        <!-- ES 客户端只出现在 core/base 层，业务 API 模块不引入 -->
+        <dependency>
+            <groupId>co.elastic.clients</groupId>
+            <artifactId>elasticsearch-java</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>

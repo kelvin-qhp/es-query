@@ -1,12 +1,14 @@
-package com.example.es.impl;
+package com.example.es;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import com.example.es.core.Agg;
-import com.example.es.dto.AggResult;
+import com.example.es.core.service.SearchBaseService;
+import com.example.es.dto.Agg;
+import com.example.es.dto.Aggregation;
 import com.example.es.dto.Condition;
 import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResultDto;
+import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
+import com.example.es.util.SearchBaseRequestMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,10 +18,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 端到端示例：本地起 ES 9.x（如 docker run -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false docker.elastic.co/elasticsearch/elasticsearch:9.0.3）
- * 运行；客户端与 SearchService 均由 Spring 容器注入。
+ * 运行；业务 SearchService 与 ES base 层 SearchBaseService 均由 Spring 容器注入。
  */
 @SpringBootTest(properties = "es.nodes=192.168.117.26:9200")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -31,6 +39,8 @@ class SearchServiceIntegrationTest {
     ElasticsearchClient client;
     @Autowired
     SearchService service;
+    @Autowired
+    SearchBaseService baseService;
 
     @BeforeAll
     void setUp() throws Exception {
@@ -66,8 +76,8 @@ class SearchServiceIntegrationTest {
     }
 
     @Test
-    void fullFlow() throws Exception {
-        // 1. 条件查询 + 高亮
+    void fullFlow() {
+        // 1. 业务端 search(dto, Class)：条件查询 + 高亮 + 排序 + 分页
         SearchRequestDto dto = new SearchRequestDto(INDEX)
                 .keyword("商品", "title")
                 .filter(Condition.term("status", 1), Condition.range("price", 0, 200))
@@ -76,34 +86,53 @@ class SearchServiceIntegrationTest {
                 .highlight("title")
                 .page(1, 5);
         List<ObjectNode> docs = service.search(dto, ObjectNode.class);
+        assertEquals(5, docs.size());
         System.out.println("docs=" + docs.size());
 
-        // 2. count
-        System.out.println("total=" + service.count(dto));
+        // 2. 业务端 search(dto)：返回 hits + total（不依赖 ES 客户端类型）
+        SearchResponseDto page = service.search(dto);
+        assertEquals(11, page.total);
+        assertEquals(5, page.hits.size());
+        System.out.println("total=" + page.total + ", hits=" + page.hits.size());
 
-        // 3. 聚合：terms + 子聚合 + 日期趋势
-        AggResult agg = service.aggregate(new SearchRequestDto(INDEX), List.of(
+        // 3. 业务端 search(dto) + 聚合：terms + 子聚合 + 日期趋势 + stats
+        SearchRequestDto aggDto = new SearchRequestDto(INDEX).aggs(
                 Agg.terms("by_brand", "brand").size(10).orderCountDesc()
                         .sub(Agg.avg("avg_price", "price")),
-                Agg.dateHistogram("trend", "create_time",
-                        co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval.Day,
-                        "yyyy-MM-dd").sub(Agg.cardinality("uv", "brand")),
-                Agg.stats("price_stats", "price")));
-        agg.buckets("by_brand").forEach(b -> System.out.println(b.key + " -> " + b.subAggs));
-        System.out.println(agg.stats("price_stats"));
+                Agg.dateHistogram("trend", "create_time", "day", "yyyy-MM-dd")
+                        .sub(Agg.cardinality("uv", "brand")),
+                Agg.stats("price_stats", "price"));
+        SearchResponseDto aggResp = service.search(aggDto);
+        assertTrue(aggResp.hasAggregations(), String.valueOf(aggResp));
 
-        // 4. search_after 深分页
-        SearchRequestDto after = new SearchRequestDto(INDEX).size(5).sortAsc("price");
-        SearchResultDto<ObjectNode> p1 = service.searchAfter(after, ObjectNode.class);
-        after.searchAfter = p1.searchAfterCursor;
-        SearchResultDto<ObjectNode> p2 = service.searchAfter(after, ObjectNode.class);
-        System.out.println("page2 first=" + p2.documents.get(0));
+        Aggregation byBrand = aggResp.aggregations.get("by_brand");
+        assertNotNull(byBrand);
+        assertEquals(2, byBrand.buckets.size());
+        assertTrue(byBrand.buckets.get(0).data.containsKey("avg_price"));
+        System.out.println("by_brand -> " + byBrand.buckets);
 
-        // 5. 全量遍历
-        long total = service.searchAll(new SearchRequestDto(INDEX).sortAsc("price"),
+        Aggregation trend = aggResp.aggregations.get("trend");
+        assertNotNull(trend);
+        assertFalse(trend.buckets.isEmpty());
+        System.out.println("trend buckets=" + trend.buckets.size());
+
+        Aggregation priceStats = aggResp.aggregations.get("price_stats");
+        assertNotNull(priceStats);
+        Map<?, ?> stats = (Map<?, ?>) priceStats.buckets.get(0).data.get("value");
+        assertEquals(30L, ((Number) stats.get("count")).longValue());
+        System.out.println("price_stats=" + stats);
+
+        // 4. base 层 count
+        long total = baseService.count(SearchBaseRequestMapper.toBase(new SearchRequestDto(INDEX)));
+        assertEquals(30, total);
+
+        // 5. base 层 search_after 全量遍历
+        long scrolled = baseService.searchAll(
+                SearchBaseRequestMapper.toBase(new SearchRequestDto(INDEX).sortAsc("price")),
                 10, ObjectNode.class, batch -> {
                 });
-        System.out.println("scrolled=" + total);
+        assertEquals(30, scrolled);
+        System.out.println("scrolled=" + scrolled);
     }
 
     /** 测试辅助：JSON 文档构造 */

@@ -6,7 +6,9 @@ import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import com.example.es.config.EsClientFactory;
 import com.example.es.config.EsProperties;
-import com.example.es.core.Agg;
+import com.example.es.core.dto.request.SearchBaseRequest;
+import com.example.es.core.service.SearchBaseServiceImpl;
+import com.example.es.dto.Agg;
 import com.example.es.dto.Aggregation;
 import com.example.es.dto.Collapse;
 import com.example.es.dto.Condition;
@@ -14,10 +16,10 @@ import com.example.es.dto.SearchRequestDto;
 import com.example.es.dto.SearchResponseDto;
 import com.example.es.service.SearchService;
 import com.example.es.util.JsonUtils;
+import com.example.es.util.SearchBaseRequestMapper;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.OutputStream;
@@ -32,23 +34,30 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * SearchServiceImpl 请求 DSL 生成单测（不需要 ES 服务）。
+ * 业务实现 + base 层请求 DSL 生成单测（不需要 ES 服务）。
  */
-class SearchServiceImplTest {
-
-    @Autowired
-    SearchService searchService;
+class SearchServiceImpTest {
 
     private static final JsonpMapper MAPPER = new JacksonJsonpMapper(JsonUtils.mapper());
 
     private static String toJson(SearchRequestDto dto) {
-        // toRequest 只做 DSL 构建，不访问客户端；client 注入字段保持 null 即可
-        SearchRequest req = new SearchServiceImpl().toRequest(dto, null);
+        // 业务 DTO -> base 请求 -> 官方 SearchRequest，仅做 DSL 构建，不访问客户端
+        SearchBaseRequest request = SearchBaseRequestMapper.toBase(dto);
+        SearchRequest req = new SearchBaseServiceImpl().toSearchRequest(request, request.aggs, request.size);
         StringWriter sw = new StringWriter();
         try (JsonGenerator gen = MAPPER.jsonProvider().createGenerator(sw)) {
             req.serialize(gen, MAPPER);
         }
         return sw.toString();
+    }
+
+    /** 用桩客户端组装业务服务：SearchServiceImp -> SearchBaseServiceImpl -> ElasticsearchClient */
+    private static SearchService serviceWith(ElasticsearchClient client) {
+        SearchBaseServiceImpl base = new SearchBaseServiceImpl();
+        ReflectionTestUtils.setField(base, "client", client);
+        SearchServiceImp service = new SearchServiceImp();
+        ReflectionTestUtils.setField(service, "searchBaseService", base);
+        return service;
     }
 
     @Test
@@ -119,8 +128,7 @@ class SearchServiceImplTest {
         ElasticsearchClient client = EsClientFactory.create2(
                 new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
         try {
-            SearchServiceImpl service = new SearchServiceImpl();
-            ReflectionTestUtils.setField(service, "client", client);
+            SearchService service = serviceWith(client);
 
             SearchResponseDto response = service.search(new SearchRequestDto("orders"));
 
@@ -182,8 +190,7 @@ class SearchServiceImplTest {
         ElasticsearchClient client = EsClientFactory.create2(
                 new EsProperties().node("127.0.0.1", server.getAddress().getPort()));
         try {
-            SearchServiceImpl service = new SearchServiceImpl();
-            ReflectionTestUtils.setField(service, "client", client);
+            SearchService service = serviceWith(client);
 
             SearchResponseDto response = service.search(new SearchRequestDto("orders")
                     .aggs(Agg.terms("by_amount", "amount")));

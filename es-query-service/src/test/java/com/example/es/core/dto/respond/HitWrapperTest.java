@@ -1,4 +1,4 @@
-package com.example.es.dto;
+package com.example.es.core.dto.respond;
 
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.elasticsearch.core.search.TotalHitsRelation;

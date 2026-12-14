@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 /**
  * ElasticsearchClient 装配：EsProperties + 客户端两个 Bean。
- * SearchServiceImpl 自身是 {@code @Service}，客户端由容器按类型注入。
+ * 客户端只由 ES base 层（SearchBaseServiceImpl）消费，业务层不直接依赖客户端。
  */
 @Configuration
 public class ElasticsearchConfig {

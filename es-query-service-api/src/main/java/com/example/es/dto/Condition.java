@@ -1,12 +1,9 @@
 package com.example.es.dto;
 
-import co.elastic.clients.elasticsearch._types.FieldValue;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 单条查询条件。通过静态工厂创建，可挂到 SearchRequestDto 的 must/should/mustNot 上。
@@ -209,27 +206,4 @@ public class Condition {
         return c;
     }
 
-    /** Java 值 -> ES FieldValue（按类型路由：bool/整型/浮点/字符串） */
-    public static FieldValue toFieldValue(Object v) {
-        if (v instanceof FieldValue fv) {
-            return fv;
-        }
-        if (v == null) {
-            return FieldValue.of((String) null);
-        }
-        if (v instanceof Boolean b) {
-            return FieldValue.of(b);
-        }
-        if (v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) {
-            return FieldValue.of(((Number) v).longValue());
-        }
-        if (v instanceof Number n) {
-            return FieldValue.of(n.doubleValue());
-        }
-        return FieldValue.of(v.toString());
-    }
-
-    public static List<FieldValue> toFieldValues(Collection<?> values) {
-        return values.stream().map(Condition::toFieldValue).collect(Collectors.toList());
-    }
 }

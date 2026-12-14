@@ -1,19 +1,12 @@
-package com.example.es.dto;
+package com.example.es.core.dto.respond;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.Buckets;
 import co.elastic.clients.elasticsearch._types.aggregations.CompositeAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.CompositeBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.DateHistogramBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.DoubleTermsBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.HistogramBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.MultiBucketBase;
 import co.elastic.clients.elasticsearch._types.aggregations.RangeBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.StringTermsBucket;
-import co.elastic.clients.elasticsearch._types.aggregations.TDigestPercentilesAggregate;
-import co.elastic.clients.elasticsearch._types.aggregations.HdrPercentilesAggregate;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,6 +15,7 @@ import java.util.Map;
 
 /**
  * 聚合结果解析器：把官方 Aggregate 树转成易用的 Bucket/Stats 结构（ES java client 9.x）。
+ * 属于 ES base 层内部响应结构，业务层再转换为不依赖客户端类型的 DTO。
  */
 public class AggResult {
 

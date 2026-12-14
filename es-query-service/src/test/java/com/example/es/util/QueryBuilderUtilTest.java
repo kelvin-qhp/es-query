@@ -1,10 +1,9 @@
 package com.example.es.util;
 
-import co.elastic.clients.elasticsearch._types.query_dsl.FieldValueFactorModifier;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
-import com.example.es.core.Agg;
+import com.example.es.dto.Agg;
 import com.example.es.dto.Condition;
 import com.example.es.dto.FunctionScore;
 import com.example.es.dto.ScoreFunction;
@@ -31,6 +30,10 @@ class QueryBuilderUtilTest {
             ((co.elastic.clients.json.JsonpSerializable) jsonp).serialize(gen, MAPPER);
         }
         return sw.toString();
+    }
+
+    private static String aggJson(Agg agg) {
+        return toJson(AggregationBuilder.toAggregation(agg));
     }
 
     @Test
@@ -93,45 +96,44 @@ class QueryBuilderUtilTest {
     void aggBuild() {
         Agg terms = Agg.terms("by_brand", "brand").size(20).orderCountDesc()
                 .sub(Agg.avg("avg_price", "price"));
-        String json = toJson(terms.build());
+        String json = aggJson(terms);
         assertTrue(json.contains("\"terms\""));
         assertTrue(json.contains("\"_count\""));
         assertTrue(json.contains("avg"));
 
-        Agg hist = Agg.dateHistogram("trend", "create_time",
-                co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval.Day, "yyyy-MM-dd");
-        assertTrue(toJson(hist.build()).contains("date_histogram"));
+        Agg hist = Agg.dateHistogram("trend", "create_time", "day", "yyyy-MM-dd");
+        assertTrue(aggJson(hist).contains("date_histogram"));
 
         Agg range = Agg.range("price_band", "price", 0, 50, 100);
-        String rj = toJson(range.build());
+        String rj = aggJson(range);
         assertTrue(rj.contains("range"));
         assertTrue(rj.contains("\"from\":50.0") || rj.contains("\"from\":50"));
 
         Agg dr = Agg.dateRange("time_band", "create_time", "yyyy-MM-dd",
                 Map.of("recent", new String[]{"now-7d", "now"}));
-        assertTrue(toJson(dr.build()).contains("date_range"));
+        assertTrue(aggJson(dr).contains("date_range"));
     }
 
     @Test
     void aggMetricAndComposite() {
         Agg card = Agg.cardinality("uv", "user_id");
-        assertTrue(toJson(card.build()).contains("cardinality"));
+        assertTrue(aggJson(card).contains("cardinality"));
 
         Agg ext = Agg.extendedStats("price_stats", "price");
-        assertTrue(toJson(ext.build()).contains("extended_stats"));
+        assertTrue(aggJson(ext).contains("extended_stats"));
 
         Agg pct = Agg.percentiles("price_pct", "price");
-        assertTrue(toJson(pct.build()).contains("percentiles"));
+        assertTrue(aggJson(pct).contains("percentiles"));
 
         Agg hist = Agg.histogram("price_hist", "price", 50);
-        String hj = toJson(hist.build());
+        String hj = aggJson(hist);
         assertTrue(hj.contains("histogram"), hj);
         assertTrue(hj.contains("\"interval\":50"), hj);
 
         Agg comp = Agg.composite("by_user",
                 Agg.sources("user", Agg.termsSource("user_id")), Map.of("user", "u-1"))
                 .sub(Agg.sum("amount", "amount"));
-        String cj = toJson(comp.build());
+        String cj = aggJson(comp);
         assertTrue(cj.contains("composite"), cj);
         assertTrue(cj.contains("\"after\":{\"user\":\"u-1\"}"), cj);
         assertTrue(cj.contains("sum"), cj);
@@ -168,20 +170,20 @@ class QueryBuilderUtilTest {
         Agg n = Agg.nested("items_agg", "items")
                 .sub(Agg.terms("by_color", "items.color").size(5).orderCountDesc(),
                         Agg.avg("avg_price", "items.price"));
-        String json = toJson(n.build());
+        String json = aggJson(n);
         assertTrue(json.contains("\"nested\":{\"path\":\"items\"}"), json);
         assertTrue(json.contains("\"by_color\":{\"terms\":{\"field\":\"items.color\""), json);
         assertTrue(json.contains("\"avg_price\":{\"avg\":{\"field\":\"items.price\"}}"), json);
-        // 两个子聚合都在 nested 的 aggregations 块下（build() 只输出聚合体，最外层名字由聚合 Map 赋）
+        // 两个子聚合都在 nested 的 aggregations 块下（toAggregation 只输出聚合体，最外层名字由聚合 Map 赋）
         assertTrue(json.startsWith("{\"aggregations\":{"), json);
     }
 
     @Test
     void nestedAggWithFilterBucket() {
         Agg n = Agg.nested("items", "items").sub(
-                Agg.filter("only_red", QueryBuilderUtil.build(Condition.term("items.color", "red")),
+                Agg.filter("only_red", Condition.term("items.color", "red"),
                         Agg.sum("qty", "items.qty")));
-        String json = toJson(n.build());
+        String json = aggJson(n);
         assertTrue(json.contains("\"nested\":{\"path\":\"items\"}"), json);
         assertTrue(json.contains("\"aggregations\":{\"only_red\""), json);
         assertTrue(json.contains("\"filter\":{\"term\":{\"items.color\":{\"value\":\"red\"}}}"), json);
@@ -192,9 +194,9 @@ class QueryBuilderUtilTest {
 
     @Test
     void filterBucketWithNestedAggInside() {
-        Agg f = Agg.filter("sold", QueryBuilderUtil.build(Condition.term("status", 1)))
+        Agg f = Agg.filter("sold", Condition.term("status", 1))
                 .sub(Agg.nested("items", "items").sub(Agg.topHits("samples", 2)));
-        String json = toJson(f.build());
+        String json = aggJson(f);
         assertTrue(json.contains("\"filter\":{\"term\":{\"status\":{\"value\":1}}}"), json);
         assertTrue(json.contains("\"aggregations\":{\"items\""), json);
         assertTrue(json.contains("\"nested\":{\"path\":\"items\"}"), json);
@@ -239,7 +241,7 @@ class QueryBuilderUtilTest {
         SearchRequestDto dto = new SearchRequestDto("idx")
                 .keyword("abc")
                 .functionScore(FunctionScore.of(
-                        ScoreFunction.fieldValue("popularity", 1.2, 1.0).modifier(FieldValueFactorModifier.Log1p),
+                        ScoreFunction.fieldValue("popularity", 1.2, 1.0).modifier("log1p"),
                         ScoreFunction.script("params.factor * _score", Map.of("factor", 3)))
                         .scoreMode("sum").boostMode("replace").maxBoost(10.0).minScore(1.0));
         String json = toJson(QueryBuilderUtil.buildDto(dto));
@@ -255,7 +257,7 @@ class QueryBuilderUtilTest {
     @Test
     void wrapsRawQueryAndPureWeight() {
         SearchRequestDto dto = new SearchRequestDto("idx");
-        dto.rawQuery = Query.of(q -> q.matchAll(m -> m));
+        dto.rawQueryJson = "{\"match_all\":{}}";
         dto.functionScore = FunctionScore.of(ScoreFunction.pureWeight(3.0))
                 .weight(5.0, Condition.term("vip", true));
         String json = toJson(QueryBuilderUtil.buildDto(dto));

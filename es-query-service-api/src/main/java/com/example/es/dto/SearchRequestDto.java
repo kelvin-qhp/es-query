@@ -1,13 +1,13 @@
 package com.example.es.dto;
 
-import com.example.es.core.Agg;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * 查询请求 DTO：bool 组合 + 分页/排序 + 全局参数。
+ * 业务端查询请求 DTO：bool 组合 + 分页/排序 + 全局参数。
+ * <p>
+ * 本类只描述"要查什么"，不暴露 Elasticsearch 客户端类型；具体 DSL 由 es-query-service 转换为官方 Query。
  *
  * <pre>
  * SearchRequestDto dto = new SearchRequestDto("products")
@@ -35,8 +35,8 @@ public class SearchRequestDto {
     /** 放入 filter 上下文（不算分，可缓存），term/terms/range/exists 建议走这里 */
     public final List<Condition> filter = new ArrayList<>();
     public Integer minimumShouldMatch;
-    /** 原生 Query 逃生舱：非空时忽略 keyword/must/should/mustNot/filter 组合 */
-    public co.elastic.clients.elasticsearch._types.query_dsl.Query rawQuery;
+    /** 原生 Query JSON 逃生舱：非空时忽略 keyword/must/should/mustNot/filter 组合 */
+    public String rawQueryJson;
     /** function_score 打分定制：非空时把最终 query 包一层 function_score */
     public FunctionScore functionScore;
     /** collapse 折叠：同一字段值只保留一条命中 */
@@ -91,6 +91,15 @@ public class SearchRequestDto {
         if (fields != null && fields.length > 0) {
             this.defaultFields.addAll(Arrays.asList(fields));
         }
+        return this;
+    }
+
+    /**
+     * 原生 Query JSON 逃生舱（如 <code>{"match_all":{}}</code>），
+     * 非空时忽略 keyword/must/should/mustNot/filter 组合。
+     */
+    public SearchRequestDto rawQueryJson(String rawQueryJson) {
+        this.rawQueryJson = rawQueryJson;
         return this;
     }
 

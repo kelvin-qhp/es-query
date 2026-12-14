@@ -1,7 +1,5 @@
 package com.example.es.dto;
 
-import co.elastic.clients.elasticsearch._types.query_dsl.FieldValueFactorModifier;
-
 /**
  * function_score 中的单个打分函数：高斯/指数/线性衰减、field_value_factor、script_score、random_score、纯权重。
  * 通过静态工厂创建，挂到 {@link FunctionScore} 上。
@@ -35,8 +33,8 @@ public class ScoreFunction {
     public Double factor;
     /** FIELD_VALUE：字段缺失时的替代值 */
     public Double missing;
-    /** FIELD_VALUE：log/sqrt/reciprocal 等变换 */
-    public FieldValueFactorModifier modifier;
+    /** FIELD_VALUE：log/sqrt/reciprocal 等变换，字符串形式如 "log1p" */
+    public String modifier;
 
     /** SCRIPT：脚本源码，用 params._score 取基础得分 */
     public String scriptSource;
@@ -163,7 +161,7 @@ public class ScoreFunction {
         return this;
     }
 
-    public ScoreFunction modifier(FieldValueFactorModifier modifier) {
+    public ScoreFunction modifier(String modifier) {
         this.modifier = modifier;
         return this;
     }

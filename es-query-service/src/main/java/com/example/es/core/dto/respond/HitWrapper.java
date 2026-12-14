@@ -1,4 +1,4 @@
-package com.example.es.dto;
+package com.example.es.core.dto.respond;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch.core.search.Hit;
@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 单条命中：文档 + 元数据（id/score/sort 游标/高亮）。
+ * 单条命中：文档 + 元数据（id/score/sort 游标/高亮）。属于 ES base 层内部响应结构。
  */
 public class HitWrapper<T> {
 

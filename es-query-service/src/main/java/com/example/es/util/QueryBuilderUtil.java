@@ -2,6 +2,7 @@ package com.example.es.util;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.DateRangeQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.DecayFunction;
+import co.elastic.clients.elasticsearch._types.query_dsl.FieldValueFactorModifier;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionBoostMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionScoreMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.NumberRangeQuery;
@@ -35,10 +36,10 @@ public final class QueryBuilderUtil {
     /** 单条 Condition -> Query */
     public static Query build(Condition c) {
         return switch (c.type) {
-            case TERM -> Query.of(q -> q.term(t -> t.field(c.field).value(Condition.toFieldValue(c.value))));
+            case TERM -> Query.of(q -> q.term(t -> t.field(c.field).value(FieldValues.toFieldValue(c.value))));
             case TERMS -> Query.of(q -> q.terms(t -> t
                     .field(c.field)
-                    .terms(TermsQueryField.of(f -> f.value(Condition.toFieldValues(c.values))))));
+                    .terms(TermsQueryField.of(f -> f.value(FieldValues.toFieldValues(c.values))))));
             case MATCH -> Query.of(q -> q.match(m -> {
                 m.field(c.field).query(String.valueOf(c.value)).operator(op(c.operator));
                 if (c.fuzziness != null) {
@@ -155,8 +156,8 @@ public final class QueryBuilderUtil {
 
     /** bool 组合或 rawQuery 的基础 query；未配置 function_score 时即为最终 query */
     private static Query buildBaseQuery(SearchRequestDto dto) {
-        if (dto.rawQuery != null) {
-            return dto.rawQuery;
+        if (dto.rawQueryJson != null) {
+            return Query.of(q -> q.withJson(new java.io.StringReader(dto.rawQueryJson)));
         }
         boolean empty = dto.keyword == null && dto.must.isEmpty() && dto.should.isEmpty()
                 && dto.mustNot.isEmpty() && dto.filter.isEmpty();
@@ -238,7 +239,7 @@ public final class QueryBuilderUtil {
                         v.missing(sf.missing);
                     }
                     if (sf.modifier != null) {
-                        v.modifier(sf.modifier);
+                        v.modifier(modifier(sf.modifier));
                     }
                     return v;
                 });
@@ -324,6 +325,16 @@ public final class QueryBuilderUtil {
             return FunctionBoostMode.valueOf(enumName(mode));
         } catch (IllegalArgumentException e) {
             throw new EsException("非法 boostMode: " + mode + "，可选 multiply/replace/sum/avg/max/min", e);
+        }
+    }
+
+    /** field_value_factor 的 modifier：log1p -> Log1p 等 */
+    private static FieldValueFactorModifier modifier(String modifier) {
+        try {
+            return FieldValueFactorModifier.valueOf(enumName(modifier));
+        } catch (IllegalArgumentException e) {
+            throw new EsException("非法 modifier: " + modifier
+                    + "，可选 none/log/log1p/log2p/ln/ln1p/ln2p/square/sqrt/reciprocal", e);
         }
     }
 }
