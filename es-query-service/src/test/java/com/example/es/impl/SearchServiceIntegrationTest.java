@@ -1,4 +1,4 @@
-package com.example.es;
+package com.example.es.impl;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import com.example.es.core.Agg;
