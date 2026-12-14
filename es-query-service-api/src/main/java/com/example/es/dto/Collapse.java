@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -13,7 +15,9 @@ import java.util.List;
  *         .sortDesc("amount");
  * </pre>
  */
-public class Collapse {
+public class Collapse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** 折叠字段：仅支持 keyword 或数值类型，text 字段请用其 keyword 子字段（如 title.keyword） */
     public String field;

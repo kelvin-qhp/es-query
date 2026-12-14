@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,7 +19,9 @@ import java.util.List;
  *                 .scoreMode("sum").boostMode("multiply"));
  * </pre>
  */
-public class FunctionScore {
+public class FunctionScore implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public final List<ScoreFunction> functions = new ArrayList<>();
 

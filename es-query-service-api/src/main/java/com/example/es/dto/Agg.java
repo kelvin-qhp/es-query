@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -18,7 +20,9 @@ import java.util.Map;
  *         .sub(Agg.cardinality("uv", "user_id"));
  * </pre>
  */
-public class Agg {
+public class Agg implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public enum AggType {
         TERMS, FILTER, RANGE, DATE_RANGE, DATE_HISTOGRAM, HISTOGRAM, NESTED, COMP,
@@ -242,7 +246,9 @@ public class Agg {
     // ---------- 纯数据规格 ----------
 
     /** 数值区间边界（from 含，to 不含） */
-    public static class RangeSpec {
+    public static class RangeSpec implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         public final String key;
         public final Double from;
         public final Double to;
@@ -267,7 +273,9 @@ public class Agg {
     }
 
     /** 日期区间边界（from 含，to 不含；表达式如 "now-7d"） */
-    public static class DateRangeSpec {
+    public static class DateRangeSpec implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         public final String key;
         public final String from;
         public final String to;
@@ -280,7 +288,9 @@ public class Agg {
     }
 
     /** composite 聚合的单个维度来源 */
-    public static class CompositeSource {
+    public static class CompositeSource implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         public enum Kind {
             TERMS, HISTOGRAM
         }

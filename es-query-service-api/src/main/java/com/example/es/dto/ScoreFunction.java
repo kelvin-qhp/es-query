@@ -1,10 +1,14 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 /**
  * function_score 中的单个打分函数：高斯/指数/线性衰减、field_value_factor、script_score、random_score、纯权重。
  * 通过静态工厂创建，挂到 {@link FunctionScore} 上。
  */
-public class ScoreFunction {
+public class ScoreFunction implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public enum Type {
         GAUSS, EXP, LINEAR, FIELD_VALUE, SCRIPT, RANDOM, WEIGHT

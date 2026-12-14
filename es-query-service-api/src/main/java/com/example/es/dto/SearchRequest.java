@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,7 +22,9 @@ import java.util.List;
  *         .page(1, 20);
  * </pre>
  */
-public class SearchRequest {
+public class SearchRequest implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** 索引名，支持别名与通配符（如 logs-*） */
     public String index;
@@ -62,7 +66,9 @@ public class SearchRequest {
     public String highlightSuffix;
 
     /** 排序项：field + desc */
-    public static class SortItem {
+    public static class SortItem implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         public final String field;
         public final boolean desc;
         public SortItem(String field, boolean desc) {

@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,7 +11,9 @@ import java.util.Map;
  * 单个聚合结果（不依赖 Elasticsearch 客户端类型）：
  * 只保留桶的 key 与对应数据，供上层直接消费。
  */
-public class Aggregation {
+public class Aggregation implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** 聚合名 */
     public String name;
@@ -18,7 +22,9 @@ public class Aggregation {
     public List<Bucket> buckets = new ArrayList<>();
 
     /** 单个桶：key 及对应数据 */
-    public static class Bucket {
+    public static class Bucket implements Serializable {
+
+        private static final long serialVersionUID = 1L;
 
         /** 桶 key（terms / 日期 / 区间等；composite 多维 key 转字符串） */
         public String key;

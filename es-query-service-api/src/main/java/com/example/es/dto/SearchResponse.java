@@ -1,5 +1,7 @@
 package com.example.es.dto;
 
+import java.io.Serializable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +13,9 @@ import java.util.Map;
  *   <li>带聚合：只填充 {@link #aggregations}，此时 hits/total 为空</li>
  * </ul>
  */
-public class SearchResponse {
+public class SearchResponse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** 命中总数；聚合查询时固定为 0 */
     public int total;
