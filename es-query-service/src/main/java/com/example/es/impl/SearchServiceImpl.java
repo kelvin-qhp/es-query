@@ -3,38 +3,27 @@ package com.example.es.impl;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SortOptions;
 import co.elastic.clients.elasticsearch._types.SortOrder;
-import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
+import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.CountRequest;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.HighlightField;
 import co.elastic.clients.elasticsearch.core.search.Hit;
-import co.elastic.clients.util.ObjectBuilder;
 import com.example.es.core.Agg;
+import com.example.es.dto.*;
 import com.example.es.exception.EsException;
-import com.example.es.util.QueryBuilderUtil;
-import com.example.es.dto.AggResult;
-import com.example.es.dto.Condition;
-import com.example.es.dto.HitWrapper;
-import com.example.es.dto.SearchRequestDto;
-import com.example.es.dto.SearchResponseDto;
-import com.example.es.dto.SearchResultDto;
 import com.example.es.service.SearchService;
+import com.example.es.util.QueryBuilderUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.AbstractMap;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * SearchService 默认实现，由 Spring 容器管理，ElasticsearchClient 通过字段注入（{@code @Autowired}）。
@@ -154,16 +143,6 @@ public class SearchServiceImpl implements SearchService {
         } catch (IOException e) {
             throw new EsException("查询失败 index=" + dto.index, e);
         }
-    }
-
-    @Override
-    public <T> SearchResultDto<T> paginate(String index, Function<Query.Builder, ObjectBuilder<Query>> queryBuilder,
-                                          int pageNo, int pageSize, Class<T> clazz) {
-        SearchRequestDto dto = new SearchRequestDto(index);
-        dto.page(pageNo, pageSize);
-        dto.sortDesc("_score");
-        dto.rawQuery = queryBuilder == null ? Query.of(q -> q.matchAll(m -> m)) : Query.of(queryBuilder);
-        return searchPage(dto, clazz);
     }
 
     @Override

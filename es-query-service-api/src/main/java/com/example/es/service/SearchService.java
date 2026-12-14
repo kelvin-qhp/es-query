@@ -31,10 +31,6 @@ public interface SearchService {
     /** 执行 DTO 查询，返回完整结果（含游标、高亮、总数） */
     <T> SearchResultDto<T> searchPage(SearchRequestDto dto, Class<T> clazz);
 
-    /** 分页查询（pageNo 从 1 开始） */
-    <T> SearchResultDto<T> paginate(String index, Function<Query.Builder, ObjectBuilder<Query>> queryBuilder,
-                                    int pageNo, int pageSize, Class<T> clazz);
-
     /** search_after 深分页：首次 dto.searchAfter 传 null，之后传上一次结果的 searchAfterCursor */
     <T> SearchResultDto<T> searchAfter(SearchRequestDto dto, Class<T> clazz);
 
